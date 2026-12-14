@@ -449,6 +449,15 @@ h3 {
   object-fit: cover;
 }
 
+.preview-media .mv-monitor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 3;
+}
+
 .preview-media.has-file .lens-ring,
 .preview-media.has-file .preview-grid,
 .preview-media.has-file .preview-title {
@@ -754,6 +763,41 @@ input[type="checkbox"] {
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.brand-kit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 12px;
+}
+
+.brand-kit > span {
+  width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.brand-kit label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.brand-kit input[type="color"] {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+}
+
+.ruler.is-fit {
+  padding-left: 111px;
+  padding-right: 7px;
 }
 
 .ruler span {

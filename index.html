@@ -162,6 +162,7 @@
                   <option>Street launch</option>
                   <option>Clean tutorial</option>
                   <option>Podcast clip</option>
+                  <option>Music video</option>
                 </select>
               </label>
               <label>
@@ -329,6 +330,7 @@
                       <button class="tool-button" id="renderQueueButton" type="button">Render WebM</button>
                       <button class="tool-button" id="downloadProjectButton" type="button">Project JSON</button>
                       <button class="tool-button" id="exportManifestButton" type="button">Manifest</button>
+                      <button class="tool-button" id="exportSongButton" type="button">Song WAV</button>
                     </div>
                   </div>
                   <div class="export-grid" id="exportGrid"></div>
@@ -359,6 +361,13 @@
                     <label><input id="includeBeatToggle" type="checkbox" checked> Beat audio</label>
                     <label><input id="burnCaptionsToggle" type="checkbox" checked> Burn captions</label>
                     <label><input id="brandSlateToggle" type="checkbox" checked> Brand slate</label>
+                    <label><input id="musicVideoToggle" type="checkbox"> Music video cut</label>
+                  </div>
+                  <div class="brand-kit" aria-label="Brand colors for the render">
+                    <span>Brand colors</span>
+                    <label><input id="brandBaseInput" type="color" value="#111416"> Base</label>
+                    <label><input id="brandPrimaryInput" type="color" value="#0fb9b1"> Primary</label>
+                    <label><input id="brandAccentInput" type="color" value="#ff4f8b"> Accent</label>
                   </div>
                   <div class="sidecar-actions">
                     <button class="tool-button" id="exportSrtButton" type="button">SRT</button>
@@ -412,6 +421,7 @@ doctor approved</textarea>
     </div>
 
     <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+    <script src="music-video.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

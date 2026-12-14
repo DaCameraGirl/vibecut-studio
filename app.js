@@ -10,6 +10,7 @@ const state = {
   key: "F minor",
   platforms: ["TikTok", "Reels", "Shorts", "LinkedIn", "Podcast"],
   lastRender: null,
+  brandKit: { base: "#111416", primary: "#0fb9b1", accent: "#ff4f8b" },
   renderSettings: {
     quality: "balanced",
     fps: 30,
@@ -212,6 +213,47 @@ const projectTemplates = [
   }
 ];
 
+projectTemplates.push({
+  id: "musicvideo",
+  label: "Music video",
+  meta: "beat-cut + original song",
+  projectTitle: "Music video bay",
+  previewTitle: "Cut on the beat",
+  brief: "Cut my clips into a music video: an original pop and hip-hop song with a sung hook, cuts and camera moves that land on the beat, a second video layer, a live waveform, a cinematic grade and a title card ending.",
+  vibe: "Music video",
+  bpm: 100,
+  key: "A minor",
+  length: "45 sec",
+  renderSettings: { quality: "balanced", fps: 30, duration: 47, includeBeat: true, burnCaptions: true, brandSlate: true, mode: "music-video" },
+  platforms: ["TikTok", "Reels", "Shorts"],
+  assets: [
+    { name: "clip_a.mp4", type: "video", size: "drop a clip", color: "#0fb9b1" },
+    { name: "clip_b.mp4", type: "video", size: "drop a clip", color: "#5ce0d7" },
+    { name: "clip_c.mp4", type: "video", size: "drop a clip", color: "#ff4f8b" }
+  ],
+  channels: [
+    { name: "Kick", color: "#0fb9b1", steps: [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0] },
+    { name: "Snare", color: "#ff4f8b", steps: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0] },
+    { name: "Hat", color: "#f8c945", steps: [1,0,1,0,1,0,1,1,1,0,1,0,1,0,1,1] },
+    { name: "Bass", color: "#78df86", steps: [1,0,0,0,0,0,0,1,0,0,1,0,0,0,0,0] },
+    { name: "Vox", color: "#5ce0d7", steps: [0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0] }
+  ],
+  hooks: [
+    "The edit drops when the beat drops.",
+    "Your clips, an original song, one render.",
+    "Every cut lands on the beat."
+  ],
+  captions: [
+    { time: "00:10", text: "Cut on the beat" },
+    { time: "00:14", text: "Every layer moves" },
+    { time: "00:19", text: "Original song" },
+    { time: "00:24", text: "Your clips" },
+    { time: "00:34", text: "Rendered in VibeCut" }
+  ]
+});
+
+const isMusicVideo = () => state.renderSettings?.mode === "music-video" && Boolean(window.VibeCutMV);
+
 const els = {};
 let audioContext;
 let beatTimer;
@@ -276,6 +318,11 @@ function cacheElements() {
     "includeBeatToggle",
     "burnCaptionsToggle",
     "brandSlateToggle",
+    "musicVideoToggle",
+    "exportSongButton",
+    "brandBaseInput",
+    "brandPrimaryInput",
+    "brandAccentInput",
     "renderSummary",
     "saveProjectButton",
     "loadProjectButton",
@@ -373,6 +420,7 @@ function bindEvents() {
   els.renderPackTopButton.addEventListener("click", renderQueue);
   els.downloadProjectButton.addEventListener("click", downloadProject);
   els.exportManifestButton.addEventListener("click", downloadManifest);
+  els.exportSongButton?.addEventListener("click", exportSong);
   els.exportSrtButton.addEventListener("click", () => downloadCaptionSidecar("srt"));
   els.exportVttButton.addEventListener("click", () => downloadCaptionSidecar("vtt"));
   els.saveProjectButton.addEventListener("click", () => saveProject(true));
@@ -417,7 +465,11 @@ function bindEvents() {
     els.renderDurationInput,
     els.includeBeatToggle,
     els.burnCaptionsToggle,
-    els.brandSlateToggle
+    els.brandSlateToggle,
+    els.musicVideoToggle,
+    els.brandBaseInput,
+    els.brandPrimaryInput,
+    els.brandAccentInput
   ].forEach((input) => {
     input.addEventListener("input", () => {
       syncRenderSettingsFromControls();
@@ -516,6 +568,13 @@ function applyRenderSettingsToControls() {
   els.includeBeatToggle.checked = settings.includeBeat !== false;
   els.burnCaptionsToggle.checked = settings.burnCaptions !== false;
   els.brandSlateToggle.checked = settings.brandSlate !== false;
+  if (els.musicVideoToggle) els.musicVideoToggle.checked = settings.mode === "music-video";
+  const kit = state.brandKit || {};
+  if (els.brandBaseInput) {
+    els.brandBaseInput.value = kit.base || "#111416";
+    els.brandPrimaryInput.value = kit.primary || "#0fb9b1";
+    els.brandAccentInput.value = kit.accent || "#ff4f8b";
+  }
 }
 
 function syncRenderSettingsFromControls() {
@@ -526,8 +585,12 @@ function syncRenderSettingsFromControls() {
     duration: clamp(Number(els.renderDurationInput.value) || parseInt(state.length || "30", 10) || 30, 6, 60),
     includeBeat: els.includeBeatToggle.checked,
     burnCaptions: els.burnCaptionsToggle.checked,
-    brandSlate: els.brandSlateToggle.checked
+    brandSlate: els.brandSlateToggle.checked,
+    mode: els.musicVideoToggle?.checked ? "music-video" : "standard"
   };
+  if (els.brandBaseInput) {
+    state.brandKit = { base: els.brandBaseInput.value, primary: els.brandPrimaryInput.value, accent: els.brandAccentInput.value };
+  }
 }
 
 function updateRenderSummary() {
@@ -539,7 +602,8 @@ function updateRenderSummary() {
     <div><span>Duration</span><strong>${settings.duration || 30}s</strong></div>
     <div><span>Frame rate</span><strong>${settings.fps || 30} fps</strong></div>
     <div><span>Captions</span><strong>${settings.burnCaptions !== false ? "burned" : "sidecar"}</strong></div>
-    <div><span>Audio</span><strong>${settings.includeBeat !== false ? "generated beat" : "silent"}</strong></div>
+    <div><span>Audio</span><strong>${settings.mode === "music-video" ? "original song" : settings.includeBeat !== false ? "generated beat" : "silent"}</strong></div>
+    <div><span>Cut</span><strong>${settings.mode === "music-video" ? "music video, on the beat" : "single clip"}</strong></div>
   `;
 }
 
@@ -560,7 +624,10 @@ function applyTemplate(templateId) {
   state.hooks = clone(template.hooks);
   state.captions = clone(template.captions);
   state.activeHook = 0;
-  state.clips = buildTemplateClips(template);
+  if (template.channels) state.channels = clone(template.channels);
+  state.clips = template.renderSettings.mode === "music-video" && window.VibeCutMV
+    ? window.VibeCutMV.timelineClips(state)
+    : buildTemplateClips(template);
   state.exports = buildTemplateExports(template.platforms);
   state.approvals = [
     { area: "Brand", detail: `${template.label} template uses approved color, caption, and logo structure.`, status: "clear" },
@@ -732,7 +799,8 @@ function normalizeSnapshot(snapshot) {
     "vibe",
     "length",
     "lastRender",
-    "renderSettings"
+    "renderSettings",
+    "brandKit"
   ];
   allowed.forEach((key) => {
     if (Object.prototype.hasOwnProperty.call(source, key)) {
@@ -803,17 +871,24 @@ function renderHooks() {
 
 function renderRuler() {
   els.ruler.innerHTML = "";
+  const fit = isMusicVideo();
+  const total = fit ? window.VibeCutMV.timing(state.bpm).duration : 30;
+  els.ruler.classList.toggle("is-fit", fit);
   for (let i = 0; i < 10; i += 1) {
     const tick = document.createElement("span");
-    tick.textContent = `${i * 3}s`;
+    tick.textContent = fit ? `${Math.round((i * total) / 10)}s` : `${i * 3}s`;
     els.ruler.appendChild(tick);
   }
 }
 
 function renderTimeline() {
   els.timeline.innerHTML = "";
+  // music videos draw the timeline to scale, so clip widths match the ruler
+  const fit = isMusicVideo();
+  const total = fit ? window.VibeCutMV.timing(state.bpm).duration : 30;
   const tracks = [
     ["Video", "cuts", state.clips.video],
+    ...(state.clips.overlay ? [["Video 2", "layer", state.clips.overlay]] : []),
     ["Voice", "dialog", state.clips.voice],
     ["Music", "score", state.clips.music],
     ["Captions", "text", state.clips.captions]
@@ -835,7 +910,12 @@ function renderTimeline() {
       clipEl.className = "clip";
       clipEl.type = "button";
       clipEl.style.setProperty("--clip-color", clip.color);
-      clipEl.style.width = `${Math.max(58, clip.duration * 23)}px`;
+      if (fit) {
+        clipEl.style.width = `calc(${((clip.duration / total) * 100).toFixed(2)}% - 6px)`;
+        clipEl.style.minWidth = "0";
+      } else {
+        clipEl.style.width = `${Math.max(58, clip.duration * 23)}px`;
+      }
       clipEl.innerHTML = `<span>${escapeHtml(clip.name)}</span><small>${clip.duration}s</small>`;
       clipEl.addEventListener("click", () => {
         els.captionOverlay.textContent = clip.name;
@@ -1050,6 +1130,11 @@ function addFiles(fileList) {
     state.assets.unshift(asset);
   });
 
+  if (isMusicVideo()) {
+    state.assets = state.assets.filter((asset) => asset.url || asset.size !== "drop a clip");
+    state.clips = window.VibeCutMV.timelineClips(state);
+    renderTimeline();
+  }
   renderAssets();
   previewAsset(0);
   showToast(`${files.length} asset${files.length > 1 ? "s" : ""} added`);
@@ -1261,8 +1346,32 @@ async function renderQueue() {
   }
 }
 
+async function exportSong() {
+  if (!window.VibeCutMV) return;
+  syncStateFromControls();
+  showToast("Composing the song");
+  const blob = await window.VibeCutMV.songWav(state, {
+    swing: Number(els.swingSlider?.value || 18),
+    sidechain: Number(els.sidechainSlider?.value || 55)
+  });
+  downloadBlob(blob, `${slugify(state.projectTitle || "vibecut")}-song.wav`);
+  showToast("Song WAV saved");
+}
+
 async function renderLocalWebm() {
   const settings = state.renderSettings || {};
+  if (isMusicVideo()) {
+    const size = getRenderSize("9:16", settings.quality || "balanced");
+    return window.VibeCutMV.render(state, {
+      width: size.width,
+      height: size.height,
+      fps: clamp(Number(settings.fps) || 30, 12, 60),
+      swing: Number(els.swingSlider?.value || 18),
+      sidechain: Number(els.sidechainSlider?.value || 55),
+      monitor: els.previewMedia,
+      onStatus: (message) => showToast(message)
+    });
+  }
   const size = getRenderSize(state.ratio, settings.quality || "balanced");
   const duration = clamp(Number(settings.duration) || parseInt(state.length || "30", 10) || 30, 6, 60);
   const fps = clamp(Number(settings.fps) || 30, 12, 60);
